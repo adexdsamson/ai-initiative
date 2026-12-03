@@ -1,0 +1,301 @@
+/**
+ * Single source of truth for audit trail categories and action ids.
+ *
+ * Keep action ids stable (they are persisted). The frontend fetches this catalog via
+ * GET /api/audit-logs/meta to populate filter dropdowns, so both stay in sync.
+ */
+
+const AUDIT_CATEGORIES = {
+    AUTH: 'auth',
+    USER: 'user',
+    ORGANIZATION: 'organization',
+    DEPARTMENT: 'department',
+    ROLE: 'role',
+    POLICY: 'policy',
+    RULE: 'rule',
+    PROJECT: 'project',
+    CASE: 'case',
+    FORM: 'form',
+    RUBRIC: 'rubric',
+    INVITE: 'invite'
+};
+
+const AUDIT_ACTIONS = {
+    // Auth
+    AUTH_REGISTER: 'auth.register',
+    AUTH_OTP_VERIFIED: 'auth.otp_verified',
+    AUTH_LOGIN_SUCCESS: 'auth.login.success',
+    AUTH_LOGIN_FAILURE: 'auth.login.failure',
+    AUTH_AD_LOGIN_SUCCESS: 'auth.ad_login.success',
+    AUTH_AD_LOGIN_FAILURE: 'auth.ad_login.failure',
+    AUTH_LOGOUT: 'auth.logout',
+    AUTH_PASSWORD_RESET_REQUESTED: 'auth.password_reset.requested',
+    AUTH_PASSWORD_RESET_COMPLETED: 'auth.password_reset.completed',
+
+    // User
+    USER_PROFILE_UPDATED: 'user.profile_updated',
+    USER_ROLE_UPDATED: 'user.role_updated',
+    USER_GLOBAL_ADMIN_GRANTED: 'user.global_admin.granted',
+    USER_GLOBAL_ADMIN_REVOKED: 'user.global_admin.revoked',
+    USER_DISABLED: 'user.disabled',
+    USER_ENABLED: 'user.enabled',
+
+    // Organization
+    ORGANIZATION_CREATED: 'organization.created',
+    ORGANIZATION_UPDATED: 'organization.updated',
+    ORGANIZATION_LOGO_UPDATED: 'organization.logo_updated',
+    ORGANIZATION_LOGO_REMOVED: 'organization.logo_removed',
+
+    // Department
+    DEPARTMENT_CREATED: 'department.created',
+    DEPARTMENT_DELETED: 'department.deleted',
+
+    // Role
+    ROLE_CREATED: 'role.created',
+    ROLE_UPDATED: 'role.updated',
+    ROLE_DELETED: 'role.deleted',
+
+    // Policy
+    POLICY_WORKFLOW_UPDATED: 'policy.workflow_updated',
+    POLICY_WORKFLOW_RESET: 'policy.workflow_reset',
+    POLICY_SCORING_UPDATED: 'policy.scoring_updated',
+
+    // Rule
+    RULE_CREATED: 'rule.created',
+    RULE_UPDATED: 'rule.updated',
+    RULE_DELETED: 'rule.deleted',
+    RULE_SYSTEM_BULK_UPDATED: 'rule.system_bulk_updated',
+
+    // Project
+    PROJECT_CREATED: 'project.created',
+    PROJECT_RESUBMITTED: 'project.resubmitted',
+    PROJECT_OVERRIDDEN: 'project.overridden',
+    PROJECT_GOVERNANCE_REVIEW: 'project.governance_review',
+    PROJECT_EXECUTIVE_REVIEW: 'project.executive_review',
+    PROJECT_COE_REVIEW: 'project.coe_review',
+    PROJECT_DELETED: 'project.deleted',
+
+    // Case (Mosaic v2)
+    CASE_DRAFT_SAVED: 'case.draft_saved',
+    CASE_SUBMITTED: 'case.submitted',
+    CASE_ATTACHMENT_UPLOADED: 'case.attachment_uploaded',
+    CASE_TASK_COMPLETED: 'case.task_completed',
+    CASE_REWORK_REQUESTED: 'case.rework_requested',
+    CASE_DECIDED: 'case.decided',
+    CASE_REDIRECTED: 'case.redirected',
+    CASE_DELETED: 'case.deleted',
+    CASE_TASK_REASSIGNED: 'case.task_reassigned',
+    CASE_SUSPENDED: 'case.suspended',
+    CASE_RESUMED: 'case.resumed',
+    CASE_ADMITTED: 'case.admitted',
+    CASE_DEPRIORITIZED: 'case.deprioritized',
+    CASE_REPRIORITIZED: 'case.reprioritized',
+    CASE_BULK_IMPORTED: 'case.bulk_imported',
+    CASE_BULK_IMPORT_DELETED: 'case.bulk_import_deleted',
+    CASE_NOTIFICATION_SENT: 'case.notification_sent',
+
+    FORM_DEFINITION_PUBLISHED: 'form_definition.published',
+    RUBRIC_PUBLISHED: 'rubric.published',
+    CALENDAR_UPDATED: 'calendar.updated',
+    REFERENCE_DATA_UPDATED: 'reference_data.updated',
+    TASK_TEMPLATES_PUBLISHED: 'task_templates.published',
+    NOTIFICATION_TEMPLATES_UPDATED: 'notification_templates.updated',
+    GATE1_CONFIG_UPDATED: 'gate1_config.updated',
+    RETENTION_POLICY_UPDATED: 'retention_policy.updated',
+    RETENTION_RUN: 'retention.run'
+};
+
+// Map each action id to its category for validation / grouping in the UI.
+const ACTION_CATEGORY = {
+    [AUDIT_ACTIONS.AUTH_REGISTER]: AUDIT_CATEGORIES.AUTH,
+    [AUDIT_ACTIONS.AUTH_OTP_VERIFIED]: AUDIT_CATEGORIES.AUTH,
+    [AUDIT_ACTIONS.AUTH_LOGIN_SUCCESS]: AUDIT_CATEGORIES.AUTH,
+    [AUDIT_ACTIONS.AUTH_LOGIN_FAILURE]: AUDIT_CATEGORIES.AUTH,
+    [AUDIT_ACTIONS.AUTH_AD_LOGIN_SUCCESS]: AUDIT_CATEGORIES.AUTH,
+    [AUDIT_ACTIONS.AUTH_AD_LOGIN_FAILURE]: AUDIT_CATEGORIES.AUTH,
+    [AUDIT_ACTIONS.AUTH_LOGOUT]: AUDIT_CATEGORIES.AUTH,
+    [AUDIT_ACTIONS.AUTH_PASSWORD_RESET_REQUESTED]: AUDIT_CATEGORIES.AUTH,
+    [AUDIT_ACTIONS.AUTH_PASSWORD_RESET_COMPLETED]: AUDIT_CATEGORIES.AUTH,
+
+    [AUDIT_ACTIONS.USER_PROFILE_UPDATED]: AUDIT_CATEGORIES.USER,
+    [AUDIT_ACTIONS.USER_ROLE_UPDATED]: AUDIT_CATEGORIES.USER,
+    [AUDIT_ACTIONS.USER_GLOBAL_ADMIN_GRANTED]: AUDIT_CATEGORIES.USER,
+    [AUDIT_ACTIONS.USER_GLOBAL_ADMIN_REVOKED]: AUDIT_CATEGORIES.USER,
+    [AUDIT_ACTIONS.USER_DISABLED]: AUDIT_CATEGORIES.USER,
+    [AUDIT_ACTIONS.USER_ENABLED]: AUDIT_CATEGORIES.USER,
+
+    [AUDIT_ACTIONS.ORGANIZATION_CREATED]: AUDIT_CATEGORIES.ORGANIZATION,
+    [AUDIT_ACTIONS.ORGANIZATION_UPDATED]: AUDIT_CATEGORIES.ORGANIZATION,
+    [AUDIT_ACTIONS.ORGANIZATION_LOGO_UPDATED]: AUDIT_CATEGORIES.ORGANIZATION,
+    [AUDIT_ACTIONS.ORGANIZATION_LOGO_REMOVED]: AUDIT_CATEGORIES.ORGANIZATION,
+
+    [AUDIT_ACTIONS.DEPARTMENT_CREATED]: AUDIT_CATEGORIES.DEPARTMENT,
+    [AUDIT_ACTIONS.DEPARTMENT_DELETED]: AUDIT_CATEGORIES.DEPARTMENT,
+
+    [AUDIT_ACTIONS.ROLE_CREATED]: AUDIT_CATEGORIES.ROLE,
+    [AUDIT_ACTIONS.ROLE_UPDATED]: AUDIT_CATEGORIES.ROLE,
+    [AUDIT_ACTIONS.ROLE_DELETED]: AUDIT_CATEGORIES.ROLE,
+
+    [AUDIT_ACTIONS.POLICY_WORKFLOW_UPDATED]: AUDIT_CATEGORIES.POLICY,
+    [AUDIT_ACTIONS.POLICY_WORKFLOW_RESET]: AUDIT_CATEGORIES.POLICY,
+    [AUDIT_ACTIONS.POLICY_SCORING_UPDATED]: AUDIT_CATEGORIES.POLICY,
+
+    [AUDIT_ACTIONS.RULE_CREATED]: AUDIT_CATEGORIES.RULE,
+    [AUDIT_ACTIONS.RULE_UPDATED]: AUDIT_CATEGORIES.RULE,
+    [AUDIT_ACTIONS.RULE_DELETED]: AUDIT_CATEGORIES.RULE,
+    [AUDIT_ACTIONS.RULE_SYSTEM_BULK_UPDATED]: AUDIT_CATEGORIES.RULE,
+
+    [AUDIT_ACTIONS.PROJECT_CREATED]: AUDIT_CATEGORIES.PROJECT,
+    [AUDIT_ACTIONS.PROJECT_RESUBMITTED]: AUDIT_CATEGORIES.PROJECT,
+    [AUDIT_ACTIONS.PROJECT_OVERRIDDEN]: AUDIT_CATEGORIES.PROJECT,
+    [AUDIT_ACTIONS.PROJECT_GOVERNANCE_REVIEW]: AUDIT_CATEGORIES.PROJECT,
+    [AUDIT_ACTIONS.PROJECT_EXECUTIVE_REVIEW]: AUDIT_CATEGORIES.PROJECT,
+    [AUDIT_ACTIONS.PROJECT_COE_REVIEW]: AUDIT_CATEGORIES.PROJECT,
+    [AUDIT_ACTIONS.PROJECT_DELETED]: AUDIT_CATEGORIES.PROJECT,
+
+    [AUDIT_ACTIONS.CASE_DRAFT_SAVED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_SUBMITTED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_ATTACHMENT_UPLOADED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_TASK_COMPLETED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_REWORK_REQUESTED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_DECIDED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_REDIRECTED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_DELETED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_TASK_REASSIGNED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_SUSPENDED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_RESUMED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_ADMITTED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_DEPRIORITIZED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_REPRIORITIZED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_BULK_IMPORTED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_BULK_IMPORT_DELETED]: AUDIT_CATEGORIES.CASE,
+    [AUDIT_ACTIONS.CASE_NOTIFICATION_SENT]: AUDIT_CATEGORIES.CASE,
+
+    [AUDIT_ACTIONS.FORM_DEFINITION_PUBLISHED]: AUDIT_CATEGORIES.FORM,
+    [AUDIT_ACTIONS.RUBRIC_PUBLISHED]: AUDIT_CATEGORIES.RUBRIC,
+    [AUDIT_ACTIONS.CALENDAR_UPDATED]: AUDIT_CATEGORIES.POLICY,
+    [AUDIT_ACTIONS.REFERENCE_DATA_UPDATED]: AUDIT_CATEGORIES.POLICY,
+    [AUDIT_ACTIONS.TASK_TEMPLATES_PUBLISHED]: AUDIT_CATEGORIES.POLICY,
+    [AUDIT_ACTIONS.NOTIFICATION_TEMPLATES_UPDATED]: AUDIT_CATEGORIES.POLICY,
+    [AUDIT_ACTIONS.GATE1_CONFIG_UPDATED]: AUDIT_CATEGORIES.POLICY,
+    [AUDIT_ACTIONS.RETENTION_POLICY_UPDATED]: AUDIT_CATEGORIES.POLICY,
+    [AUDIT_ACTIONS.RETENTION_RUN]: AUDIT_CATEGORIES.POLICY
+};
+
+// Human-friendly labels for the UI (fallback: the raw action id).
+const ACTION_LABELS = {
+    [AUDIT_ACTIONS.AUTH_REGISTER]: 'User registered',
+    [AUDIT_ACTIONS.AUTH_OTP_VERIFIED]: 'Account verified (OTP)',
+    [AUDIT_ACTIONS.AUTH_LOGIN_SUCCESS]: 'Login succeeded',
+    [AUDIT_ACTIONS.AUTH_LOGIN_FAILURE]: 'Login failed',
+    [AUDIT_ACTIONS.AUTH_AD_LOGIN_SUCCESS]: 'AD login succeeded',
+    [AUDIT_ACTIONS.AUTH_AD_LOGIN_FAILURE]: 'AD login failed',
+    [AUDIT_ACTIONS.AUTH_LOGOUT]: 'Logout',
+    [AUDIT_ACTIONS.AUTH_PASSWORD_RESET_REQUESTED]: 'Password reset requested',
+    [AUDIT_ACTIONS.AUTH_PASSWORD_RESET_COMPLETED]: 'Password reset completed',
+    [AUDIT_ACTIONS.USER_PROFILE_UPDATED]: 'Profile updated',
+    [AUDIT_ACTIONS.USER_ROLE_UPDATED]: 'User roles updated',
+    [AUDIT_ACTIONS.USER_GLOBAL_ADMIN_GRANTED]: 'Global Admin granted',
+    [AUDIT_ACTIONS.USER_GLOBAL_ADMIN_REVOKED]: 'Global Admin revoked',
+    [AUDIT_ACTIONS.USER_DISABLED]: 'User disabled',
+    [AUDIT_ACTIONS.USER_ENABLED]: 'User enabled',
+    [AUDIT_ACTIONS.ORGANIZATION_CREATED]: 'Organization created',
+    [AUDIT_ACTIONS.ORGANIZATION_UPDATED]: 'Organization updated',
+    [AUDIT_ACTIONS.ORGANIZATION_LOGO_UPDATED]: 'Organization logo updated',
+    [AUDIT_ACTIONS.ORGANIZATION_LOGO_REMOVED]: 'Organization logo removed',
+    [AUDIT_ACTIONS.DEPARTMENT_CREATED]: 'Department created',
+    [AUDIT_ACTIONS.DEPARTMENT_DELETED]: 'Department deleted',
+    [AUDIT_ACTIONS.ROLE_CREATED]: 'Role created',
+    [AUDIT_ACTIONS.ROLE_UPDATED]: 'Role updated',
+    [AUDIT_ACTIONS.ROLE_DELETED]: 'Role deleted',
+    [AUDIT_ACTIONS.POLICY_WORKFLOW_UPDATED]: 'Workflow policy updated',
+    [AUDIT_ACTIONS.POLICY_WORKFLOW_RESET]: 'Workflow policy reset',
+    [AUDIT_ACTIONS.POLICY_SCORING_UPDATED]: 'Scoring policy updated',
+    [AUDIT_ACTIONS.RULE_CREATED]: 'Rule created',
+    [AUDIT_ACTIONS.RULE_UPDATED]: 'Rule updated',
+    [AUDIT_ACTIONS.RULE_DELETED]: 'Rule deleted',
+    [AUDIT_ACTIONS.RULE_SYSTEM_BULK_UPDATED]: 'System rules bulk updated',
+    [AUDIT_ACTIONS.PROJECT_CREATED]: 'Initiative submitted',
+    [AUDIT_ACTIONS.PROJECT_RESUBMITTED]: 'Initiative resubmitted',
+    [AUDIT_ACTIONS.PROJECT_OVERRIDDEN]: 'Initiative decision overridden',
+    [AUDIT_ACTIONS.PROJECT_GOVERNANCE_REVIEW]: 'Governance review',
+    [AUDIT_ACTIONS.PROJECT_EXECUTIVE_REVIEW]: 'Executive review',
+    [AUDIT_ACTIONS.PROJECT_COE_REVIEW]: 'Center of Excellence review',
+    [AUDIT_ACTIONS.PROJECT_DELETED]: 'Initiative deleted',
+    [AUDIT_ACTIONS.CASE_DRAFT_SAVED]: 'Case draft saved',
+    [AUDIT_ACTIONS.CASE_SUBMITTED]: 'Case submitted',
+    [AUDIT_ACTIONS.CASE_ATTACHMENT_UPLOADED]: 'Case attachment uploaded',
+    [AUDIT_ACTIONS.CASE_TASK_COMPLETED]: 'Case task completed',
+    [AUDIT_ACTIONS.CASE_REWORK_REQUESTED]: 'Case rework requested',
+    [AUDIT_ACTIONS.CASE_DECIDED]: 'Case decided',
+    [AUDIT_ACTIONS.CASE_REDIRECTED]: 'Case redirected to an existing solution',
+    [AUDIT_ACTIONS.CASE_DELETED]: 'Case deleted',
+    [AUDIT_ACTIONS.CASE_TASK_REASSIGNED]: 'Case task reassigned',
+    [AUDIT_ACTIONS.CASE_SUSPENDED]: 'Case suspended',
+    [AUDIT_ACTIONS.CASE_RESUMED]: 'Case resumed',
+    [AUDIT_ACTIONS.CASE_ADMITTED]: 'Case admitted',
+    [AUDIT_ACTIONS.CASE_DEPRIORITIZED]: 'Case deprioritized',
+    [AUDIT_ACTIONS.CASE_REPRIORITIZED]: 'Case reprioritized',
+    [AUDIT_ACTIONS.CASE_BULK_IMPORTED]: 'Initiatives bulk imported',
+    [AUDIT_ACTIONS.CASE_BULK_IMPORT_DELETED]: 'Bulk import deleted',
+    [AUDIT_ACTIONS.CASE_NOTIFICATION_SENT]: 'Notification sent',
+    [AUDIT_ACTIONS.FORM_DEFINITION_PUBLISHED]: 'Form definition published',
+    [AUDIT_ACTIONS.RUBRIC_PUBLISHED]: 'Scoring rubric published',
+    [AUDIT_ACTIONS.CALENDAR_UPDATED]: 'Business calendar updated',
+    [AUDIT_ACTIONS.REFERENCE_DATA_UPDATED]: 'Reference data updated',
+    [AUDIT_ACTIONS.TASK_TEMPLATES_PUBLISHED]: 'Task templates published',
+    [AUDIT_ACTIONS.NOTIFICATION_TEMPLATES_UPDATED]: 'Notification templates updated',
+    [AUDIT_ACTIONS.GATE1_CONFIG_UPDATED]: 'Gate 1 config updated',
+    [AUDIT_ACTIONS.RETENTION_POLICY_UPDATED]: 'Retention policy updated',
+    [AUDIT_ACTIONS.RETENTION_RUN]: 'Retention sweep ran'
+};
+
+const CATEGORY_LABELS = {
+    [AUDIT_CATEGORIES.AUTH]: 'Authentication',
+    [AUDIT_CATEGORIES.USER]: 'Users',
+    [AUDIT_CATEGORIES.ORGANIZATION]: 'Organizations',
+    [AUDIT_CATEGORIES.DEPARTMENT]: 'Departments',
+    [AUDIT_CATEGORIES.ROLE]: 'Roles',
+    [AUDIT_CATEGORIES.POLICY]: 'Policies',
+    [AUDIT_CATEGORIES.RULE]: 'Rules',
+    [AUDIT_CATEGORIES.PROJECT]: 'Initiatives',
+    [AUDIT_CATEGORIES.CASE]: 'Cases',
+    [AUDIT_CATEGORIES.FORM]: 'Form definitions',
+    [AUDIT_CATEGORIES.RUBRIC]: 'Rubrics',
+    [AUDIT_CATEGORIES.INVITE]: 'Invites'
+};
+
+// Invite actions (kept here to complete the catalog).
+AUDIT_ACTIONS.INVITE_SENT = 'invite.sent';
+AUDIT_ACTIONS.INVITE_ACCEPTED = 'invite.accepted';
+AUDIT_ACTIONS.INVITE_DECLINED = 'invite.declined';
+AUDIT_ACTIONS.INVITE_REVOKED = 'invite.revoked';
+ACTION_CATEGORY[AUDIT_ACTIONS.INVITE_SENT] = AUDIT_CATEGORIES.INVITE;
+ACTION_CATEGORY[AUDIT_ACTIONS.INVITE_ACCEPTED] = AUDIT_CATEGORIES.INVITE;
+ACTION_CATEGORY[AUDIT_ACTIONS.INVITE_DECLINED] = AUDIT_CATEGORIES.INVITE;
+ACTION_CATEGORY[AUDIT_ACTIONS.INVITE_REVOKED] = AUDIT_CATEGORIES.INVITE;
+ACTION_LABELS[AUDIT_ACTIONS.INVITE_SENT] = 'Invite sent';
+ACTION_LABELS[AUDIT_ACTIONS.INVITE_ACCEPTED] = 'Invite accepted';
+ACTION_LABELS[AUDIT_ACTIONS.INVITE_DECLINED] = 'Invite declined';
+ACTION_LABELS[AUDIT_ACTIONS.INVITE_REVOKED] = 'Invite revoked';
+
+/** Returns the catalog shaped for the frontend filter dropdowns. */
+function getAuditCatalog() {
+    const categories = Object.values(AUDIT_CATEGORIES).map((category) => ({
+        value: category,
+        label: CATEGORY_LABELS[category] || category,
+        actions: Object.entries(ACTION_CATEGORY)
+            .filter(([, cat]) => cat === category)
+            .map(([action]) => ({ value: action, label: ACTION_LABELS[action] || action }))
+    }));
+    return { categories };
+}
+
+module.exports = {
+    AUDIT_CATEGORIES,
+    AUDIT_ACTIONS,
+    ACTION_CATEGORY,
+    ACTION_LABELS,
+    CATEGORY_LABELS,
+    getAuditCatalog
+};
